@@ -1,669 +1,548 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Manutenção - O.S.</title>
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#111111">
-  
-  <!-- Supabase & OneSignal SDK -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fila de Espera - Camponesa</title>
+    <style>
+        :root {
+            --primary-red: #8B0000;
+            --light-red: #A52A2A;
+            --bg-color: #F8F9FA;
+            --card-bg: #FFFFFF;
+            --text-dark: #333333;
+            --text-light: #666666;
+            --border-color: #E0E0E0;
+        }
 
-  <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: #f4f4f5; color: #111; padding-bottom: 80px; }
-    header { background: #111; color: #fff; padding: 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
-    header h1 { margin: 0; font-size: 18px; }
-    .btn-notif { background: #dc2626; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; }
-    
-    .user-bar { background: #fff; padding: 10px 16px; border-bottom: 1px solid #e4e4e7; display: flex; gap: 8px; align-items: center; font-size: 14px; }
-    .user-bar input { flex: 1; padding: 6px 10px; border: 1px solid #ccc; border-radius: 6px; }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
 
-    .tabs { display: flex; background: #fff; border-bottom: 1px solid #e4e4e7; }
-    .tab { flex: 1; padding: 12px; text-align: center; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; color: #71717a; }
-    .tab.active { color: #111; border-bottom-color: #111; }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            padding: 15px;
+        }
 
-    .container { padding: 16px; max-width: 600px; margin: auto; }
-    .card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border-left: 4px solid #111; }
-    .card.urgente { border-left-color: #dc2626; }
-    .card.concluida { border-left-color: #16a34a; opacity: 0.9; }
-    .card-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 6px; }
-    .badge { font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: bold; background: #e4e4e7; }
-    .badge.urgente { background: #fee2e2; color: #dc2626; }
-    .card img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 6px; margin-top: 8px; }
-    .meta { font-size: 12px; color: #71717a; margin-top: 8px; }
+        /* Tela de Login */
+        #login-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 85vh;
+        }
 
-    .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer; margin-top: 10px; }
-    .btn-primary { background: #111; color: #fff; }
-    .btn-success { background: #16a34a; color: #fff; }
+        .login-card {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 380px;
+            border-top: 6px solid var(--primary-red);
+            text-align: center;
+        }
 
-    .fab { position: fixed; bottom: 20px; right: 20px; background: #111; color: #fff; width: 56px; height: 56px; border-radius: 50%; font-size: 28px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.3); cursor: pointer; }
+        .login-card img {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            margin-bottom: 15px;
+        }
 
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 20; align-items: center; justify-content: center; padding: 16px; }
-    .modal.open { display: flex; }
-    .modal-box { background: #fff; width: 100%; max-width: 450px; border-radius: 12px; padding: 20px; max-height: 90vh; overflow-y: auto; }
-    .modal-box h2 { margin-top: 0; font-size: 18px; }
-    .field { margin-bottom: 12px; }
-    .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
-    .field input, .field textarea, .field select { width: 100%; padding: 10px; border: 1px solid #d4d4d8; border-radius: 6px; font-size: 14px; }
-  </style>
+        .login-card h2 {
+            color: var(--primary-red);
+            margin-bottom: 20px;
+            font-size: 1.4rem;
+        }
+
+        .alert-msg {
+            color: #C62828;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+            display: none;
+            background-color: #FFEBEE;
+            padding: 8px;
+            border-radius: 6px;
+        }
+
+        .password-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .password-container input {
+            width: 100%;
+            padding-right: 45px;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 12px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px;
+        }
+
+        .toggle-password svg {
+            width: 22px;
+            height: 22px;
+            stroke: var(--text-light);
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* Sistema Principal */
+        #app-screen {
+            display: none;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: var(--card-bg);
+            padding: 12px 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            border-bottom: 4px solid var(--primary-red);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        header img {
+            width: 50px;
+            height: 50px;
+            object-fit: contain;
+        }
+
+        header h1 {
+            color: var(--primary-red);
+            font-size: 1.3rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-logout {
+            background-color: #757575;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .main-container {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        @media (max-width: 900px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border: 1px solid var(--border-color);
+        }
+
+        .card h2 {
+            font-size: 1.1rem;
+            color: var(--primary-red);
+            margin-bottom: 15px;
+            border-bottom: 2px solid #F1F1F1;
+            padding-bottom: 8px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: var(--text-dark);
+            font-size: 0.95rem;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1.2rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus {
+            border-color: var(--primary-red);
+        }
+
+        .btn-submit {
+            width: 100%;
+            background-color: var(--primary-red);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-submit:active {
+            background-color: var(--light-red);
+        }
+
+        .columns-container {
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+            align-items: flex-start;
+        }
+
+        .table-column {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            min-width: 260px;
+            flex: 1;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            max-height: 70vh;
+        }
+
+        .column-header {
+            background-color: var(--primary-red);
+            color: white;
+            padding: 12px;
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+            text-align: center;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        .column-body {
+            padding: 12px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .queue-item {
+            background-color: #FFF5F5;
+            border: 1px solid #FFCDD2;
+            border-left: 5px solid var(--primary-red);
+            padding: 12px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .queue-info .pager-number {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary-red);
+        }
+
+        .queue-info .people-count {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            margin-top: 2px;
+        }
+
+        .queue-info .timer {
+            font-size: 0.8rem;
+            color: #D32F2F;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        .btn-release {
+            background-color: #C62828;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+
+        .empty-queue {
+            text-align: center;
+            color: var(--text-light);
+            padding: 30px 15px;
+            font-style: italic;
+            width: 100%;
+        }
+    </style>
 </head>
 <body>
 
-  <header>
-    <h1>Manutenção O.S.</h1>
-    <button class="btn-notif" onclick="ativarNotificacoes()">🔔 Ativar Avisos</button>
-  </header>
-
-  <div class="user-bar">
-    <span>Seu nome:</span>
-    <input type="text" id="nomeUsuario" placeholder="Ex: Pedro ou Chefe" onchange="salvarNome()">
-  </div>
-
-  <div class="tabs">
-    <div class="tab active" id="tabPendentes" onclick="mudarAba('pendente')">Pendentes</div>
-    <div class="tab" id="tabConcluidas" onclick="mudarAba('concluida')">Concluídas</div>
-  </div>
-
-  <div class="container" id="listaOS">Carregando...</div>
-
-  <button class="fab" onclick="abrirModalNova()">+</button>
-
-  <!-- Modal Nova OS -->
-  <div class="modal" id="modalNova">
-    <div class="modal-box">
-      <h2>Nova Ordem de Serviço</h2>
-      <div class="field">
-        <label>O que precisa arrumar?</label>
-        <input type="text" id="tituloOS" placeholder="Ex: Torneira vazando">
-      </div>
-      <div class="field">
-        <label>Local / Equipamento</label>
-        <input type="text" id="localOS" placeholder="Ex: Cozinha / Freezer 2">
-      </div>
-      <div class="field">
-        <label>Prioridade</label>
-        <select id="prioridadeOS">
-          <option value="Normal">Normal</option>
-          <option value="Urgente">Urgente</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>Detalhes</label>
-        <textarea id="descOS" rows="2" placeholder="Descreva o problema..."></textarea>
-      </div>
-      <div class="field">
-        <label>Foto do problema</label>
-        <input type="file" id="fotoAntes" accept="image/*" capture="environment">
-      </div>
-      <button class="btn btn-primary" id="btnSalvarOS" onclick="criarOS()">Criar O.S. e Notificar</button>
-      <button class="btn" onclick="fecharModais()">Cancelar</button>
-    </div>
-  </div>
-
-  <!-- Modal Concluir OS -->
-  <div class="modal" id="modalConcluir">
-    <div class="modal-box">
-      <h2>Concluir Serviço</h2>
-      <input type="hidden" id="idConcluir">
-      <input type="hidden" id="tituloConcluir">
-      <div class="field">
-        <label>O que foi feito? (Observação)</label>
-        <textarea id="obsConclusao" rows="2" placeholder="Ex: Troquei o reparo e testei"></textarea>
-      </div>
-      <div class="field">
-        <label>Foto do serviço pronto</label>
-        <input type="file" id="fotoDepois" accept="image/*" capture="environment">
-      </div>
-      <button class="btn btn-success" id="btnFinalizarOS" onclick="finalizarOS()">Marcar como Concluído</button>
-      <button class="btn" onclick="fecharModais()">Cancelar</button>
-    </div>
-  </div>
-
-  <script>
-    // ==========================================
-    // SUAS CHAVES CONFIGURADAS
-    // ==========================================
-    const SUPABASE_URL = 'https://lyzwpawhanjzfxtiiibjc.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_A_e3-1-4QAFqEyxekhIvvQ_ZmyINVyn';
-    const ONESIGNAL_APP_ID = '577c4b60-fb76-4cc7-9d49-c7733b3ef983';
-    const ONESIGNAL_REST_KEY = '<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Manutenção - O.S.</title>
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#111111">
-  
-  <!-- Supabase & OneSignal SDK -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-
-  <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: #f4f4f5; color: #111; padding-bottom: 80px; }
-    header { background: #111; color: #fff; padding: 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
-    header h1 { margin: 0; font-size: 18px; }
-    .btn-notif { background: #dc2626; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; }
-    
-    .user-bar { background: #fff; padding: 10px 16px; border-bottom: 1px solid #e4e4e7; display: flex; gap: 8px; align-items: center; font-size: 14px; }
-    .user-bar input { flex: 1; padding: 6px 10px; border: 1px solid #ccc; border-radius: 6px; }
-
-    .tabs { display: flex; background: #fff; border-bottom: 1px solid #e4e4e7; }
-    .tab { flex: 1; padding: 12px; text-align: center; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; color: #71717a; }
-    .tab.active { color: #111; border-bottom-color: #111; }
-
-    .container { padding: 16px; max-width: 600px; margin: auto; }
-    .card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border-left: 4px solid #111; }
-    .card.urgente { border-left-color: #dc2626; }
-    .card.concluida { border-left-color: #16a34a; opacity: 0.9; }
-    .card-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 6px; }
-    .badge { font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: bold; background: #e4e4e7; }
-    .badge.urgente { background: #fee2e2; color: #dc2626; }
-    .card img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 6px; margin-top: 8px; }
-    .meta { font-size: 12px; color: #71717a; margin-top: 8px; }
-
-    .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer; margin-top: 10px; }
-    .btn-primary { background: #111; color: #fff; }
-    .btn-success { background: #16a34a; color: #fff; }
-
-    .fab { position: fixed; bottom: 20px; right: 20px; background: #111; color: #fff; width: 56px; height: 56px; border-radius: 50%; font-size: 28px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.3); cursor: pointer; }
-
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 20; align-items: center; justify-content: center; padding: 16px; }
-    .modal.open { display: flex; }
-    .modal-box { background: #fff; width: 100%; max-width: 450px; border-radius: 12px; padding: 20px; max-height: 90vh; overflow-y: auto; }
-    .modal-box h2 { margin-top: 0; font-size: 18px; }
-    .field { margin-bottom: 12px; }
-    .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
-    .field input, .field textarea, .field select { width: 100%; padding: 10px; border: 1px solid #d4d4d8; border-radius: 6px; font-size: 14px; }
-  </style>
-</head>
-<body>
-
-  <header>
-    <h1>Manutenção O.S.</h1>
-    <button class="btn-notif" onclick="ativarNotificacoes()">🔔 Ativar Avisos</button>
-  </header>
-
-  <div class="user-bar">
-    <span>Seu nome:</span>
-    <input type="text" id="nomeUsuario" placeholder="Ex: Pedro ou Chefe" onchange="salvarNome()">
-  </div>
-
-  <div class="tabs">
-    <div class="tab active" id="tabPendentes" onclick="mudarAba('pendente')">Pendentes</div>
-    <div class="tab" id="tabConcluidas" onclick="mudarAba('concluida')">Concluídas</div>
-  </div>
-
-  <div class="container" id="listaOS">Carregando...</div>
-
-  <button class="fab" onclick="abrirModalNova()">+</button>
-
-  <!-- Modal Nova OS -->
-  <div class="modal" id="modalNova">
-    <div class="modal-box">
-      <h2>Nova Ordem de Serviço</h2>
-      <div class="field">
-        <label>O que precisa arrumar?</label>
-        <input type="text" id="tituloOS" placeholder="Ex: Torneira vazando">
-      </div>
-      <div class="field">
-        <label>Local / Equipamento</label>
-        <input type="text" id="localOS" placeholder="Ex: Cozinha / Freezer 2">
-      </div>
-      <div class="field">
-        <label>Prioridade</label>
-        <select id="prioridadeOS">
-          <option value="Normal">Normal</option>
-          <option value="Urgente">Urgente</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>Detalhes</label>
-        <textarea id="descOS" rows="2" placeholder="Descreva o problema..."></textarea>
-      </div>
-      <div class="field">
-        <label>Foto do problema</label>
-        <input type="file" id="fotoAntes" accept="image/*" capture="environment">
-      </div>
-      <button class="btn btn-primary" id="btnSalvarOS" onclick="criarOS()">Criar O.S. e Notificar</button>
-      <button class="btn" onclick="fecharModais()">Cancelar</button>
-    </div>
-  </div>
-
-  <!-- Modal Concluir OS -->
-  <div class="modal" id="modalConcluir">
-    <div class="modal-box">
-      <h2>Concluir Serviço</h2>
-      <input type="hidden" id="idConcluir">
-      <input type="hidden" id="tituloConcluir">
-      <div class="field">
-        <label>O que foi feito? (Observação)</label>
-        <textarea id="obsConclusao" rows="2" placeholder="Ex: Troquei o reparo e testei"></textarea>
-      </div>
-      <div class="field">
-        <label>Foto do serviço pronto</label>
-        <input type="file" id="fotoDepois" accept="image/*" capture="environment">
-      </div>
-      <button class="btn btn-success" id="btnFinalizarOS" onclick="finalizarOS()">Marcar como Concluído</button>
-      <button class="btn" onclick="fecharModais()">Cancelar</button>
-    </div>
-  </div>
-
-  <script>
-    // ==========================================
-    // SUAS CHAVES CONFIGURADAS
-    // ==========================================
-    const SUPABASE_URL = 'https://lyzwpawhanjzfxtiiibjc.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_A_e3-1-4QAFqEyxekhIvvQ_ZmyINVyn';
-    const ONESIGNAL_APP_ID = '577c4b60-fb76-4cc7-9d49-c7733b3ef983';
-    const ONESIGNAL_REST_KEY = 'COLE_AQUI_A_CHAVE_QUE_VOCE_GEROU_NO_ONESIGNAL';
-
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    let abaAtual = 'pendente';
-
-    // Inicializa OneSignal
-    window.OneSignalDeferred = window.OneSignalDeferred || [];
-    OneSignalDeferred.push(async function(OneSignal) {
-      await OneSignal.init({ appId: ONESIGNAL_APP_ID });
-    });
-
-    function ativarNotificacoes() {
-      OneSignalDeferred.push(async function(OneSignal) {
-        await OneSignal.Notifications.requestPermission();
-        alert("Permissão solicitada! Se bloqueou antes, libere nas configurações do navegador.");
-      });
-    }
-
-    // Dispara Notificação Push para todos os aparelhos inscritos
-    async function enviarPush(titulo, mensagem) {
-      if (!ONESIGNAL_REST_KEY || ONESIGNAL_REST_KEY.includes('COLE_AQUI')) return;
-      try {
-        await fetch('https://onesignal.com/api/v1/notifications', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Basic ${ONESIGNAL_REST_KEY}`
-          },
-          body: JSON.stringify({
-            app_id: ONESIGNAL_APP_ID,
-            included_segments: ['All'],
-            headings: { en: titulo, pt: titulo },
-            contents: { en: mensagem, pt: mensagem }
-          })
-        });
-      } catch (e) {
-        console.error('Erro ao notificar:', e);
-      }
-    }
-
-    // Salva nome do usuário no aparelho
-    document.getElementById('nomeUsuario').value = localStorage.getItem('usuario_os') || '';
-    function salvarNome() {
-      localStorage.setItem('usuario_os', document.getElementById('nomeUsuario').value);
-    }
-    function getUsuario() {
-      return document.getElementById('nomeUsuario').value.trim() || 'Equipe';
-    }
-
-    // Comprime imagem antes de subir para economizar espaço gratuito
-    function comprimirImagem(file) {
-      return new Promise((resolve) => {
-        if (!file) return resolve(null);
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = (e) => {
-          const img = new Image();
-          img.src = e.target.result;
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const maxW = 900;
-            const scale = maxW / img.width;
-            canvas.width = img.width > maxW ? maxW : img.width;
-            canvas.height = img.width > maxW ? img.height * scale : img.height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.7);
-          };
-        };
-      });
-    }
-
-    async function uploadFoto(file) {
-      if (!file) return null;
-      const blob = await comprimirImagem(file);
-      const nomeArquivo = `${Date.now()}_${Math.random().toString(36).substring(7)}.jpg`;
-      const { error } = await db.storage.from('fotos-os').upload(nomeArquivo, blob, { contentType: 'image/jpeg' });
-      if (error) { alert('Erro ao subir foto: ' + error.message); return null; }
-      const { data } = db.storage.from('fotos-os').getPublicUrl(nomeArquivo);
-      return data.publicUrl;
-    }
-
-    async function carregarOS() {
-      const lista = document.getElementById('listaOS');
-      lista.innerHTML = 'Carregando...';
-
-      const { data, error } = await db
-        .from('ordens_servico')
-        .select('*')
-        .eq('status', abaAtual)
-        .order('created_at', { ascending: false });
-
-      if (error) { lista.innerHTML = 'Erro ao carregar dados: ' + error.message; return; }
-      if (!data.length) { lista.innerHTML = '<p style="text-align:center;color:#777;">Nenhuma O.S. nesta aba.</p>'; return; }
-
-      lista.innerHTML = data.map(os => `
-        <div class="card ${os.status === 'concluida' ? 'concluida' : (os.prioridade === 'Urgente' ? 'urgente' : '')}">
-          <div class="card-header">
-            <strong>#${os.id} - ${os.titulo}</strong>
-            <span class="badge ${os.prioridade === 'Urgente' ? 'urgente' : ''}">${os.prioridade}</span>
-          </div>
-          ${os.local ? `<div style="font-size:13px;font-weight:600;color:#444;">📍 ${os.local}</div>` : ''}
-          ${os.descricao ? `<p style="font-size:14px;margin:6px 0;">${os.descricao}</p>` : ''}
-          ${os.foto_antes ? `<img src="${os.foto_antes}" alt="Foto antes">` : ''}
-          
-          ${os.status === 'concluida' ? `
-            <div style="margin-top:10px;padding-top:10px;border-top:1px dashed #ccc;">
-              <strong style="color:#16a34a;font-size:13px;">✅ Concluído por ${os.concluido_por}</strong>
-              ${os.obs_conclusao ? `<p style="font-size:13px;margin:4px 0;">${os.obs_conclusao}</p>` : ''}
-              ${os.foto_depois ? `<img src="${os.foto_depois}" alt="Foto depois">` : ''}
-            </div>
-          ` : `
-            <button class="btn btn-success" onclick="abrirModalConcluir(${os.id}, '${os.titulo.replace(/'/g, "")}')">Marcar como Concluído</button>
-          `}
-
-          <div class="meta">Aberto por ${os.criado_por} em ${new Date(os.created_at).toLocaleString('pt-BR')}</div>
+    <!-- TELA DE LOGIN -->
+    <div id="login-screen">
+        <div class="login-card">
+            <img src="logo.png" alt="Logo Camponesa">
+            <h2>Fila de Espera</h2>
+            <div id="login-error" class="alert-msg">Senha incorreta! Digite </div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="username">Usuário</label>
+                    <input type="text" id="username" value="Camponesa" readonly style="background-color: #e9ecef; cursor: not-allowed;">
+                </div>
+                <div class="form-group">
+                    <label for="password">Senha (Digite sua senha)</label>
+                    <div class="password-container">
+                        <input type="password" id="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" required value="">
+                        <button type="button" class="toggle-password" onclick="togglePasswordVisibility()" title="Mostrar/Esconder Senha">
+                            <svg id="eye-icon" viewBox="0 0 24 24">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn-submit">Entrar</button>
+            </form>
         </div>
-      `).join('');
-    }
+    </div>
 
-    async function criarOS() {
-      const titulo = document.getElementById('tituloOS').value.trim();
-      if (!titulo) return alert('Digite o que precisa ser arrumado!');
-
-      const btn = document.getElementById('btnSalvarOS');
-      btn.disabled = true; btn.innerText = 'Salvando...';
-
-      const fotoUrl = await uploadFoto(document.getElementById('fotoAntes').files[0]);
-      const local = document.getElementById('localOS').value.trim();
-      const prioridade = document.getElementById('prioridadeOS').value;
-      const descricao = document.getElementById('descOS').value.trim();
-      const criadoPor = getUsuario();
-
-      const { error } = await db.from('ordens_servico').insert([{
-        titulo, local, prioridade, descricao, foto_antes: fotoUrl, criado_por: criadoPor
-      }]);
-
-      btn.disabled = false; btn.innerText = 'Criar O.S. e Notificar';
-
-      if (error) return alert('Erro ao criar O.S.: ' + error.message);
-
-      await enviarPush(`Nova O.S. (${prioridade})`, `${titulo} - ${local || 'Verificar no app'}`);
-      fecharModais();
-      carregarOS();
-    }
-
-    async function finalizarOS() {
-      const id = document.getElementById('idConcluir').value;
-      const titulo = document.getElementById('tituloConcluir').value;
-      const btn = document.getElementById('btnFinalizarOS');
-      btn.disabled = true; btn.innerText = 'Finalizando...';
-
-      const fotoDepoisUrl = await uploadFoto(document.getElementById('fotoDepois').files[0]);
-      const obs = document.getElementById('obsConclusao').value.trim();
-      const concluidoPor = getUsuario();
-
-      const { error } = await db.from('ordens_servico').update({
-        status: 'concluida',
-        foto_depois: fotoDepoisUrl,
-        obs_conclusao: obs,
-        concluido_por: concluidoPor,
-        data_conclusao: new Date().toISOString()
-      }).eq('id', id);
-
-      btn.disabled = false; btn.innerText = 'Marcar como Concluído';
-
-      if (error) return alert('Erro ao concluir: ' + error.message);
-
-      await enviarPush(`✅ O.S. #${id} Concluída`, `${titulo} - Feito por ${concluidoPor}`);
-      fecharModais();
-      carregarOS();
-    }
-
-    function mudarAba(aba) {
-      abaAtual = aba;
-      document.getElementById('tabPendentes').classList.toggle('active', aba === 'pendente');
-      document.getElementById('tabConcluidas').classList.toggle('active', aba === 'concluida');
-      carregarOS();
-    }
-
-    function abrirModalNova() {
-      document.getElementById('tituloOS').value = '';
-      document.getElementById('localOS').value = '';
-      document.getElementById('descOS').value = '';
-      document.getElementById('fotoAntes').value = '';
-      document.getElementById('modalNova').classList.add('open');
-    }
-
-    function abrirModalConcluir(id, titulo) {
-      document.getElementById('idConcluir').value = id;
-      document.getElementById('tituloConcluir').value = titulo;
-      document.getElementById('obsConclusao').value = '';
-      document.getElementById('fotoDepois').value = '';
-      document.getElementById('modalConcluir').classList.add('open');
-    }
-
-    function fecharModais() {
-      document.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
-    }
-
-    carregarOS();
-  </script>
-</body>
-</html>';
-
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    let abaAtual = 'pendente';
-
-    // Inicializa OneSignal
-    window.OneSignalDeferred = window.OneSignalDeferred || [];
-    OneSignalDeferred.push(async function(OneSignal) {
-      await OneSignal.init({ appId: ONESIGNAL_APP_ID });
-    });
-
-    function ativarNotificacoes() {
-      OneSignalDeferred.push(async function(OneSignal) {
-        await OneSignal.Notifications.requestPermission();
-        alert("Permissão solicitada! Se bloqueou antes, libere nas configurações do navegador.");
-      });
-    }
-
-    // Dispara Notificação Push para todos os aparelhos inscritos
-    async function enviarPush(titulo, mensagem) {
-      if (!ONESIGNAL_REST_KEY || ONESIGNAL_REST_KEY.includes('COLE_AQUI')) return;
-      try {
-        await fetch('https://onesignal.com/api/v1/notifications', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Basic ${ONESIGNAL_REST_KEY}`
-          },
-          body: JSON.stringify({
-            app_id: ONESIGNAL_APP_ID,
-            included_segments: ['All'],
-            headings: { en: titulo, pt: titulo },
-            contents: { en: mensagem, pt: mensagem }
-          })
-        });
-      } catch (e) {
-        console.error('Erro ao notificar:', e);
-      }
-    }
-
-    // Salva nome do usuário no aparelho
-    document.getElementById('nomeUsuario').value = localStorage.getItem('usuario_os') || '';
-    function salvarNome() {
-      localStorage.setItem('usuario_os', document.getElementById('nomeUsuario').value);
-    }
-    function getUsuario() {
-      return document.getElementById('nomeUsuario').value.trim() || 'Equipe';
-    }
-
-    // Comprime imagem antes de subir para economizar espaço gratuito
-    function comprimirImagem(file) {
-      return new Promise((resolve) => {
-        if (!file) return resolve(null);
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = (e) => {
-          const img = new Image();
-          img.src = e.target.result;
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const maxW = 900;
-            const scale = maxW / img.width;
-            canvas.width = img.width > maxW ? maxW : img.width;
-            canvas.height = img.width > maxW ? img.height * scale : img.height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.7);
-          };
-        };
-      });
-    }
-
-    async function uploadFoto(file) {
-      if (!file) return null;
-      const blob = await comprimirImagem(file);
-      const nomeArquivo = `${Date.now()}_${Math.random().toString(36).substring(7)}.jpg`;
-      const { error } = await db.storage.from('fotos-os').upload(nomeArquivo, blob, { contentType: 'image/jpeg' });
-      if (error) { alert('Erro ao subir foto: ' + error.message); return null; }
-      const { data } = db.storage.from('fotos-os').getPublicUrl(nomeArquivo);
-      return data.publicUrl;
-    }
-
-    async function carregarOS() {
-      const lista = document.getElementById('listaOS');
-      lista.innerHTML = 'Carregando...';
-
-      const { data, error } = await db
-        .from('ordens_servico')
-        .select('*')
-        .eq('status', abaAtual)
-        .order('created_at', { ascending: false });
-
-      if (error) { lista.innerHTML = 'Erro ao carregar dados: ' + error.message; return; }
-      if (!data.length) { lista.innerHTML = '<p style="text-align:center;color:#777;">Nenhuma O.S. nesta aba.</p>'; return; }
-
-      lista.innerHTML = data.map(os => `
-        <div class="card ${os.status === 'concluida' ? 'concluida' : (os.prioridade === 'Urgente' ? 'urgente' : '')}">
-          <div class="card-header">
-            <strong>#${os.id} - ${os.titulo}</strong>
-            <span class="badge ${os.prioridade === 'Urgente' ? 'urgente' : ''}">${os.prioridade}</span>
-          </div>
-          ${os.local ? `<div style="font-size:13px;font-weight:600;color:#444;">📍 ${os.local}</div>` : ''}
-          ${os.descricao ? `<p style="font-size:14px;margin:6px 0;">${os.descricao}</p>` : ''}
-          ${os.foto_antes ? `<img src="${os.foto_antes}" alt="Foto antes">` : ''}
-          
-          ${os.status === 'concluida' ? `
-            <div style="margin-top:10px;padding-top:10px;border-top:1px dashed #ccc;">
-              <strong style="color:#16a34a;font-size:13px;">✅ Concluído por ${os.concluido_por}</strong>
-              ${os.obs_conclusao ? `<p style="font-size:13px;margin:4px 0;">${os.obs_conclusao}</p>` : ''}
-              ${os.foto_depois ? `<img src="${os.foto_depois}" alt="Foto depois">` : ''}
+    <!-- SISTEMA PRINCIPAL -->
+    <div id="app-screen">
+        <header>
+            <div class="header-left">
+                <img src="logo.png" alt="Logo Camponesa">
+                <h1>Fila de Espera - Camponesa</h1>
             </div>
-          ` : `
-            <button class="btn btn-success" onclick="abrirModalConcluir(${os.id}, '${os.titulo.replace(/'/g, "")}')">Marcar como Concluído</button>
-          `}
+            <button class="btn-logout" onclick="fazerLogout()">Sair</button>
+        </header>
 
-          <div class="meta">Aberto por ${os.criado_por} em ${new Date(os.created_at).toLocaleString('pt-BR')}</div>
+        <div class="main-container">
+            <!-- Formulário de Cadastro -->
+            <div class="card">
+                <h2>Adicionar à Fila</h2>
+                <div id="queue-error" class="alert-msg">Este pager já está em uso na fila!</div>
+                <form id="queue-form">
+                    <div class="form-group">
+                        <label for="people-input">Quantidade de Pessoas</label>
+                        <input type="number" id="people-input" inputmode="numeric" pattern="[0-9]*" min="1" max="30" required value="">
+                    </div>
+                    <div class="form-group">
+                        <label for="pager-input">Número do Pager</label>
+                        <input type="number" id="pager-input" inputmode="numeric" pattern="[0-9]*" min="1" max="999" required value="">
+                    </div>
+                    <button type="submit" class="btn-submit">Adicionar Pager</button>
+                </form>
+            </div>
+
+            <!-- Colunas Dinâmicas de Mesas -->
+            <div class="columns-container" id="columns-container">
+                <div class="empty-queue">Nenhum cliente na fila no momento.</div>
+            </div>
         </div>
-      `).join('');
-    }
+    </div>
 
-    async function criarOS() {
-      const titulo = document.getElementById('tituloOS').value.trim();
-      if (!titulo) return alert('Digite o que precisa ser arrumado!');
+    <script>
+        let queueData = JSON.parse(localStorage.getItem('camponesa_fila')) || [];
 
-      const btn = document.getElementById('btnSalvarOS');
-      btn.disabled = true; btn.innerText = 'Salvando...';
+        const loginScreen = document.getElementById('login-screen');
+        const appScreen = document.getElementById('app-screen');
+        const loginForm = document.getElementById('login-form');
+        const passwordInput = document.getElementById('password');
+        const loginError = document.getElementById('login-error');
+        const eyeIcon = document.getElementById('eye-icon');
 
-      const fotoUrl = await uploadFoto(document.getElementById('fotoAntes').files[0]);
-      const local = document.getElementById('localOS').value.trim();
-      const prioridade = document.getElementById('prioridadeOS').value;
-      const descricao = document.getElementById('descOS').value.trim();
-      const criadoPor = getUsuario();
+        const queueForm = document.getElementById('queue-form');
+        const peopleInput = document.getElementById('people-input');
+        const pagerInput = document.getElementById('pager-input');
+        const queueError = document.getElementById('queue-error');
+        const columnsContainer = document.getElementById('columns-container');
 
-      const { error } = await db.from('ordens_servico').insert([{
-        titulo, local, prioridade, descricao, foto_antes: fotoUrl, criado_por: criadoPor
-      }]);
+        if (queueData.length > 0) {
+            renderQueue();
+        }
 
-      btn.disabled = false; btn.innerText = 'Criar O.S. e Notificar';
+        function togglePasswordVisibility() {
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                eyeIcon.innerHTML = `
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                `;
+            } else {
+                passwordInput.type = 'password';
+                eyeIcon.innerHTML = `
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                `;
+            }
+        }
 
-      if (error) return alert('Erro ao criar O.S.: ' + error.message);
+        // Nova senha numérica padrão: 1234
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const senha = passwordInput.value.trim();
 
-      await enviarPush(`Nova O.S. (${prioridade})`, `${titulo} - ${local || 'Verificar no app'}`);
-      fecharModais();
-      carregarOS();
-    }
+            if (senha === '1234') {
+                loginScreen.style.display = 'none';
+                appScreen.style.display = 'block';
+                loginError.style.display = 'none';
+                passwordInput.value = '';
+                passwordInput.type = 'password';
+                eyeIcon.innerHTML = `
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                `;
+                peopleInput.value = '';
+                pagerInput.value = '';
+                peopleInput.focus();
+                renderQueue();
+            } else {
+                loginError.style.display = 'block';
+                passwordInput.value = '';
+                passwordInput.focus();
+            }
+        });
 
-    async function finalizarOS() {
-      const id = document.getElementById('idConcluir').value;
-      const titulo = document.getElementById('tituloConcluir').value;
-      const btn = document.getElementById('btnFinalizarOS');
-      btn.disabled = true; btn.innerText = 'Finalizando...';
+        function fazerLogout() {
+            appScreen.style.display = 'none';
+            loginScreen.style.display = 'flex';
+            passwordInput.value = '';
+            passwordInput.type = 'password';
+            eyeIcon.innerHTML = `
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+            `;
+            passwordInput.focus();
+        }
 
-      const fotoDepoisUrl = await uploadFoto(document.getElementById('fotoDepois').files[0]);
-      const obs = document.getElementById('obsConclusao').value.trim();
-      const concluidoPor = getUsuario();
+        function salvarFila() {
+            localStorage.setItem('camponesa_fila', JSON.stringify(queueData));
+        }
 
-      const { error } = await db.from('ordens_servico').update({
-        status: 'concluida',
-        foto_depois: fotoDepoisUrl,
-        obs_conclusao: obs,
-        concluido_por: concluidoPor,
-        data_conclusao: new Date().toISOString()
-      }).eq('id', id);
+        queueForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const people = parseInt(peopleInput.value);
+            const pager = pagerInput.value.trim();
 
-      btn.disabled = false; btn.innerText = 'Marcar como Concluído';
+            if (!people || !pager) return;
 
-      if (error) return alert('Erro ao concluir: ' + error.message);
+            const pagerEmUso = queueData.some(item => item.pager === pager);
+            if (pagerEmUso) {
+                queueError.style.display = 'block';
+                pagerInput.focus();
+                return;
+            }
 
-      await enviarPush(`✅ O.S. #${id} Concluída`, `${titulo} - Feito por ${concluidoPor}`);
-      fecharModais();
-      carregarOS();
-    }
+            queueError.style.display = 'none';
 
-    function mudarAba(aba) {
-      abaAtual = aba;
-      document.getElementById('tabPendentes').classList.toggle('active', aba === 'pendente');
-      document.getElementById('tabConcluidas').classList.toggle('active', aba === 'concluida');
-      carregarOS();
-    }
+            queueData.push({
+                id: Date.now(),
+                people: people,
+                pager: pager,
+                time: new Date().getTime()
+            });
 
-    function abrirModalNova() {
-      document.getElementById('tituloOS').value = '';
-      document.getElementById('localOS').value = '';
-      document.getElementById('descOS').value = '';
-      document.getElementById('fotoAntes').value = '';
-      document.getElementById('modalNova').classList.add('open');
-    }
+            salvarFila();
 
-    function abrirModalConcluir(id, titulo) {
-      document.getElementById('idConcluir').value = id;
-      document.getElementById('tituloConcluir').value = titulo;
-      document.getElementById('obsConclusao').value = '';
-      document.getElementById('fotoDepois').value = '';
-      document.getElementById('modalConcluir').classList.add('open');
-    }
+            peopleInput.value = '';
+            pagerInput.value = '';
+            peopleInput.focus();
 
-    function fecharModais() {
-      document.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
-    }
+            renderQueue();
+        });
 
-    carregarOS();
-  </script>
+        function releaseItem(id) {
+            queueData = queueData.filter(item => item.id !== id);
+            salvarFila();
+            queueError.style.display = 'none';
+            renderQueue();
+        }
+
+        function renderQueue() {
+            columnsContainer.innerHTML = '';
+
+            if (queueData.length === 0) {
+                columnsContainer.innerHTML = '<div class="empty-queue">Nenhum cliente na fila no momento.</div>';
+                return;
+            }
+
+            const activeSizes = [...new Set(queueData.map(item => item.people))].sort((a, b) => a - b);
+
+            activeSizes.forEach(size => {
+                const columnDiv = document.createElement('div');
+                columnDiv.className = 'table-column';
+
+                const headerDiv = document.createElement('div');
+                headerDiv.className = 'column-header';
+                headerDiv.textContent = `Mesas de ${size} Pessoa${size > 1 ? 's' : ''}`;
+                columnDiv.appendChild(headerDiv);
+
+                const bodyDiv = document.createElement('div');
+                bodyDiv.className = 'column-body';
+
+                const itemsOfSize = queueData.filter(item => item.people === size);
+
+                itemsOfSize.forEach(item => {
+                    const elapsedMinutes = Math.floor((new Date().getTime() - item.time) / 60000);
+
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'queue-item';
+                    itemDiv.innerHTML = `
+                        <div class="queue-info">
+                            <div class="pager-number">Pager #${item.pager}</div>
+                            <div class="people-count">${item.people} pessoa${item.people > 1 ? 's' : ''}</div>
+                            <div class="timer">Espera: ${elapsedMinutes} min</div>
+                        </div>
+                        <button class="btn-release" onclick="releaseItem(${item.id})">Liberar</button>
+                    `;
+                    bodyDiv.appendChild(itemDiv);
+                });
+
+                columnDiv.appendChild(bodyDiv);
+                columnsContainer.appendChild(columnDiv);
+            });
+        }
+
+        setInterval(() => {
+            if (queueData.length > 0) renderQueue();
+        }, 30000);
+    </script>
 </body>
 </html>
