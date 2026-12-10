@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manutenção - O.S.</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #f4f4f5; color: #111; padding-bottom: 80px; }
+    header { background: #111; color: #fff; padding: 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
+    header h1 { margin: 0; font-size: 18px; }
+
+    .user-bar { background: #fff; padding: 10px 16px; border-bottom: 1px solid #e4e4e7; display: flex; gap: 8px; align-items: center; font-size: 14px; }
+    .user-bar input { flex: 1; padding: 6px 10px; border: 1px solid #ccc; border-radius: 6px; }
+
+    .tabs { display: flex; background: #fff; border-bottom: 1px solid #e4e4e7; }
+    .tab { flex: 1; padding: 12px; text-align: center; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; color: #71717a; }
+    .tab.active { color: #111; border-bottom-color: #111; }
+
+    .container { padding: 16px; max-width: 600px; margin: auto; }
+    .card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border-left: 4px solid #111; }
+    .card.urgente { border-left-color: #dc2626; }
+    .card.concluida { border-left-color: #16a34a; opacity: 0.9; }
+    .card-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 6px; }
+    .badge { font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: bold; background: #e4e4e7; }
+    .badge.urgente { background: #fee2e2; color: #dc2626; }
+    .card img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 6px; margin-top: 8px; }
+    .meta { font-size: 12px; color: #71717a; margin-top: 8px; }
+
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer; margin-top: 10px; }
+    .btn-primary { background: #111; color: #fff; }
+    .btn-success { background: #16a34a; color: #fff; }
+
+    .fab { position: fixed; bottom: 20px; right: 20px; background: #111; color: #fff; width: 56px; height: 56px; border-radius: 50%; font-size: 28px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.3); cursor: pointer; }
+
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 20; align-items: center; justify-content: center; padding: 16px; }
+    .modal.open { display: flex; }
+    .modal-box { background: #fff; width: 100%; max-width: 450px; border-radius: 12px; padding: 20px; max-height: 90vh; overflow-y: auto; }
+    .modal-box h2 { margin-top: 0; font-size: 18px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .field input, .field textarea, .field select { width: 100%; padding: 10px; border: 1px solid #d4d4d8; border-radius: 6px; font-size: 14px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Manutenção O.S.</h1>
+  </header>
+
+  <div class="user-bar">
+    <span>Seu nome:</span>
+    <input type="text" id="nomeUsuario" placeholder="Ex: Pedro ou Chefe" onchange="salvarNome()">
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" id="tabPendentes" onclick="mudarAba('pendente')">Pendentes</div>
+    <div class="tab" id="tabConcluidas" onclick="mudarAba('concluida')">Concluídas</div>
+  </div>
+
+  <div class="container" id="listaOS">Carregando...</div>
+
+  <button class="fab" onclick="abrirModalNova()">+</button>
+
+  <div class="modal" id="modalNova">
+    <div class="modal-box">
+      <h2>Nova Ordem de Serviço</h2>
+      <div class="field">
+        <label>O que precisa arrumar?</label>
+        <input type="text" id="tituloOS" placeholder="Ex: Torneira vazando">
+      </div>
+      <div class="field">
+        <label>Local / Equipamento</label>
+        <input type="text" id="localOS" placeholder="Ex: Cozinha / Freezer 2">
+      </div>
+      <div class="field">
+        <label>Prioridade</label>
+        <select id="prioridadeOS">
+          <option value="Normal">Normal</option>
+          <option value="Urgente">Urgente</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Detalhes</label>
+        <textarea id="descOS" rows="2" placeholder="Descreva o problema..."></textarea>
+      </div>
+      <div class="field">
+        <label>Foto do problema</label>
+        <input type="file" id="fotoAntes" accept="image/*" capture="environment">
+      </div>
+      <button class="btn btn-primary" id="btnSalvarOS" onclick="criarOS()">Criar O.S.</button>
+      <button class="btn" onclick="fecharModais()">Cancelar</button>
+    </div>
+  </div>
+
+  <div class="modal" id="modalConcluir">
+    <div class="modal-box">
+      <h2>Concluir Serviço</h2>
+      <input type="hidden" id="idConcluir">
+      <input type="hidden" id="tituloConcluir">
+      <div class="field">
+        <label>O que foi feito? (Observação)</label>
+        <textarea id="obsConclusao" rows="2" placeholder="Ex: Troquei o reparo e testei"></textarea>
+      </div>
+      <div class="field">
+        <label>Foto do serviço pronto</label>
+        <input type="file" id="fotoDepois" accept="image/*" capture="environment">
+      </div>
+      <button class="btn btn-success" id="btnFinalizarOS" onclick="finalizarOS()">Marcar como Concluído</button>
+      <button class="btn" onclick="fecharModais()">Cancelar</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://lyzwpawhanjzfxtiiibjc.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_A_e3-1-4QAFqEyxekhIvvQ_ZmyINVyn';
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let abaAtual = 'pendente';
+
+    document.getElementById('nomeUsuario').value = localStorage.getItem('usuario_os') || '';
+    function salvarNome() {
+      localStorage.setItem('usuario_os', document.getElementById('nomeUsuario').value);
+    }
+    function getUsuario() {
+      return document.getElementById('nomeUsuario').value.trim() || 'Equipe';
+    }
+
+    function comprimirImagem(file) {
+      return new Promise((resolve) => {
+        if (!file) return resolve(null);
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = (e) => {
+          const img = new Image();
+          img.src = e.target.result;
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxW = 900;
+            const scale = maxW / img.width;
+            canvas.width = img.width > maxW ? maxW : img.width;
+            canvas.height = img.width > maxW ? img.height * scale : img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.7);
+          };
+        };
+      });
+    }
+
+    async function uploadFoto(file) {
+      if (!file) return null;
+      const blob = await comprimirImagem(file);
+      const nomeArquivo = `${Date.now()}_${Math.random().toString(36).substring(7)}.jpg`;
+      const { error } = await db.storage.from('fotos-os').upload(nomeArquivo, blob, { contentType: 'image/jpeg' });
+      if (error) { alert('Erro ao subir foto: ' + error.message); return null; }
+      const { data } = db.storage.from('fotos-os').getPublicUrl(nomeArquivo);
+      return data.publicUrl;
+    }
+
+    async function carregarOS() {
+      const lista = document.getElementById('listaOS');
+      lista.innerHTML = 'Carregando...';
+
+      const { data, error } = await db
+        .from('ordens_servico')
+        .select('*')
+        .eq('status', abaAtual)
+        .order('created_at', { ascending: false });
+
+      if (error) { lista.innerHTML = 'Erro ao carregar dados: ' + error.message; return; }
+      if (!data.length) { lista.innerHTML = '<p style="text-align:center;color:#777;">Nenhuma O.S. nesta aba.</p>'; return; }
+
+      lista.innerHTML = data.map(os => `
+        <div class="card ${os.status === 'concluida' ? 'concluida' : (os.prioridade === 'Urgente' ? 'urgente' : '')}">
+          <div class="card-header">
+            <strong>#${os.id} - ${os.titulo}</strong>
+            <span class="badge ${os.prioridade === 'Urgente' ? 'urgente' : ''}">${os.prioridade}</span>
+          </div>
+          ${os.local ? `<div style="font-size:13px;font-weight:600;color:#444;">📍 ${os.local}</div>` : ''}
+          ${os.descricao ? `<p style="font-size:14px;margin:6px 0;">${os.descricao}</p>` : ''}
+          ${os.foto_antes ? `<img src="${os.foto_antes}" alt="Foto antes">` : ''}
+
+          ${os.status === 'concluida' ? `
+            <div style="margin-top:10px;padding-top:10px;border-top:1px dashed #ccc;">
+              <strong style="color:#16a34a;font-size:13px;">✅ Concluído por ${os.concluido_por}</strong>
+              ${os.obs_conclusao ? `<p style="font-size:13px;margin:4px 0;">${os.obs_conclusao}</p>` : ''}
+              ${os.foto_depois ? `<img src="${os.foto_depois}" alt="Foto depois">` : ''}
+            </div>
+          ` : `
+            <button class="btn btn-success" onclick="abrirModalConcluir(${os.id}, '${os.titulo.replace(/'/g, "")}')">Marcar como Concluído</button>
+          `}
+
+          <div class="meta">Aberto por ${os.criado_por} em ${new Date(os.created_at).toLocaleString('pt-BR')}</div>
+        </div>
+      `).join('');
+    }
+
+    async function criarOS() {
+      const titulo = document.getElementById('tituloOS').value.trim();
+      if (!titulo) return alert('Digite o que precisa ser arrumado!');
+
+      const btn = document.getElementById('btnSalvarOS');
+      btn.disabled = true; btn.innerText = 'Salvando...';
+
+      const fotoUrl = await uploadFoto(document.getElementById('fotoAntes').files[0]);
+      const local = document.getElementById('localOS').value.trim();
+      const prioridade = document.getElementById('prioridadeOS').value;
+      const descricao = document.getElementById('descOS').value.trim();
+      const criadoPor = getUsuario();
+
+      const { error } = await db.from('ordens_servico').insert([{
+        titulo, local, prioridade, descricao, foto_antes: fotoUrl, criado_por: criadoPor
+      }]);
+
+      btn.disabled = false; btn.innerText = 'Criar O.S.';
+
+      if (error) return alert('Erro ao criar O.S.: ' + error.message);
+
+      fecharModais();
+      carregarOS();
+    }
+
+    async function finalizarOS() {
+      const id = document.getElementById('idConcluir').value;
+      const btn = document.getElementById('btnFinalizarOS');
+      btn.disabled = true; btn.innerText = 'Finalizando...';
+
+      const fotoDepoisUrl = await uploadFoto(document.getElementById('fotoDepois').files[0]);
+      const obs = document.getElementById('obsConclusao').value.trim();
+      const concluidoPor = getUsuario();
+
+      const { error } = await db.from('ordens_servico').update({
+        status: 'concluida',
+        foto_depois: fotoDepoisUrl,
+        obs_conclusao: obs,
+        concluido_por: concluidoPor,
+        data_conclusao: new Date().toISOString()
+      }).eq('id', id);
+
+      btn.disabled = false; btn.innerText = 'Marcar como Concluído';
+
+      if (error) return alert('Erro ao concluir: ' + error.message);
+
+      fecharModais();
+      carregarOS();
+    }
+
+    function mudarAba(aba) {
+      abaAtual = aba;
+      document.getElementById('tabPendentes').classList.toggle('active', aba === 'pendente');
+      document.getElementById('tabConcluidas').classList.toggle('active', aba === 'concluida');
+      carregarOS();
+    }
+
+    function abrirModalNova() {
+      document.getElementById('tituloOS').value = '';
+      document.getElementById('localOS').value = '';
+      document.getElementById('descOS').value = '';
+      document.getElementById('fotoAntes').value = '';
+      document.getElementById('modalNova').classList.add('open');
+    }
+
+    function abrirModalConcluir(id, titulo) {
+      document.getElementById('idConcluir').value = id;
+      document.getElementById('tituloConcluir').value = titulo;
+      document.getElementById('obsConclusao').value = '';
+      document.getElementById('fotoDepois').value = '';
+      document.getElementById('modalConcluir').classList.add('open');
+    }
+
+    function fecharModais() {
+      document.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
+    }
+
+    carregarOS();
+  </script>
+</body>
+</html>
